@@ -1,0 +1,12 @@
+node_modules/
+
+# Never commit extracted samples; they live only inside samples/samples.7z
+/stage2/
+/stage3/
+/stage4/
+/deobfuscated/
+/live/
+/http-headers/
+*.sample
+*.ps1
+*.psm1

@@ -1,0 +1,47 @@
+type,value,role,notes
+domain,networkiki.my.id,stage 1 delivery,"origin 31.77.170.92 (nginx, not behind Cloudflare)"
+ipv4,31.77.170.92,stage 1 delivery,origin IP of networkiki.my.id at 2026-12-08
+url,https://networkiki.my.id/e/i/9a50cc343fa5c38813927f91c19cbb7a,stage 1 delivery,serves i.ps1
+domain,www.abeyance.my.id,C2 install/bundle/control,Cloudflare
+domain,www.apricityd.my.id,C2 install/bundle/control,Cloudflare
+domain,www.callowok.my.id,C2 install/bundle/control,Cloudflare; also in extension bootstrap-config.json
+domain,www.catacombok.my.id,C2 install/bundle/control,Cloudflare
+domain,www.diaphanouski.my.id,C2 install/bundle/control,Cloudflare; also in extension bootstrap-config.json
+domain,www.ebullientk.my.id,C2 install/bundle/control,Cloudflare
+domain,elucidateok.my.id,C2 bundle/control,Cloudflare; advertised via Telegram dead drop
+domain,www.garrulousok.my.id,C2 bundle/control,Cloudflare; advertised via Telegram dead drop
+domain,www.halcyonk.my.id,C2 bundle/control,Cloudflare; first seen in live bundle.json
+domain,traf.cash,monetisation,linked from operator test payload in live bundle
+url,https://t.me/s/fgtujhd,C2 dead drop,Telegram channel with steganographic C2 URLs
+url,https://t.me/s/fgkhcj,C2 dead drop,Telegram channel with steganographic C2 URLs
+url_path,/e/install.php?r=<32hex>,C2,payload download / telemetry / beacons
+url_path,/e/install.php?register=1,C2,extension self-registration (unused in this build)
+url_path,/e/bundle.json,C2,remote page-code bundle + endpoint lists
+url_path,/e/control/v2/jobs/,C2,job feed
+url_path,/e/control/v2/reports/,C2,job results
+http_header,X-Install-Session,C2,stage 2-4 download auth
+http_header,X-Install-Completion,C2,install beacon
+http_header,X-Install-Activity,C2,telemetry and control auth
+http_header,X-Install-Route,C2,control auth
+file_path,%TEMP%\AB-<32hex>\,host,stage 2/3 working directory (deleted after run)
+file_path,%LOCALAPPDATA%\BrowserRuntime\<32hex>\,host,install root
+file_path,%LOCALAPPDATA%\BrowserRuntime\<32hex>\extension\,host,unpacked extension
+file_path,%LOCALAPPDATA%\BrowserRuntime\<32hex>\l.ps1,host,Chrome UI-automation loader
+file_path,%LOCALAPPDATA%\BrowserRuntime\<32hex>\recovery\check-extension.ps1,host,persistence runner
+file_path,%LOCALAPPDATA%\BrowserRuntime\<32hex>\recovery\extension.zip,host,restore copy
+scheduled_task,Browser Runtime <32hex>,host,logon trigger; hidden powershell.exe
+chrome_extension,Browser Page Tasks 1.0.0.2532,host,unpacked (Secure Preferences location=4)
+string,ChromeLiteV2Native,host,Add-Type class name in l.ps1
+install_id,32f3bb412ccfbc8016bc27a742450692,campaign,from stage 2 config
+sha256,641085eb850ecafaaf02a56b6c6d075e2adf969810e73a2ea0da900bc5e675f7,file,i.ps1 (stage 2)
+sha256,b8f9bf907008c7cdff7e5dfdc9dc02f5aafc6bc31cc07875ce9daf455c86bd27,file,b.ps1 (stage 3)
+sha256,76f8a64b1cd5d24197e397ab5959675f26c5b31addede1f3971e506d32fc4d03,file,l.ps1 (stage 4 loader)
+sha256,9737372960f48b624dec0d18b577fe271e71d31b4b8f6b45535a82d4e16aea07,file,install-recovery.psm1 (persistence)
+sha256,3510f01b862b5268a07a9eaf510e5a0f90f7443370842b54094feb86a6cdd381,file,x.zip (extension package)
+sha256,e1af30149d283731e09000e6c6c0b41bc713982d503719588423946011038d1b,file,service-worker.js
+sha256,fb06529a8c4ba5275ef334d30558c21cdc83d9d06e651ff45aaf86e6d77ec394,file,content-loader.js
+sha256,980d2510005ed7aaf3e51e61622b8603dac6f9edac3036abe69f68bc8a8a68c5,file,main-world-bridge.js
+sha256,cf6413f5d02b8502e71c31448d8136f295a0d45784759ef5257886150a4aeb42,file,manifest.json
+sha256,411ba467bb41e14970c70a5a79ea027e1fbf581ee3316d68a00da6c6bfc68d24,file,rules.json
+sha256,c5d7eacc30cc320d19c13d91e1b617ba79af6b8b6b67704e3701649dd63c7424,file,bootstrap-config.json
+sha256,2cbcd8cef3f53fbc228adfa6ccd50158282216d7dc75f4fef8591fdeee11252c,file,live bundle.json (2026-12-08)
