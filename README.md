@@ -15,6 +15,16 @@ ads and opens background ad tabs. It persists through a logon scheduled task tha
 > (password `infected`). Don't run anything from either location outside an isolated analysis environment.
 > Some antivirus products may quarantine files from `work/` when the repo is cloned.
 
+URL:
+
+```
+https://iwhwodzq2uo1szachj.pages.dev/LONTHO3jqg9nmZ4RTLvhzV7Ax2Kw302cesJO9PzYE03aSeP9cjquoponokoKa701yOirpEi8lgW9YGzfUYg4vn0kStrhL8MQXhxttmaufCol4NcacOsVDHqjtxFFjuUXzSJV2NGgpt5SxI9Fo_Pw2ZXdt96USO-4kJA_gS5zawBxB3ivvDtzO_g6iCQzO3RJfx_jSHG1GvpZ5sEROtL7ZCKldJca3_f_tWle4QdkppBzbOfGKU7S2wXXAix5c2VyxyciGURxShKixeOj5gSwTqnvhZFq4o7Sd-LhVMF6vglLafnXwoTXCF87sVfvEoBm-quERpsZ4A4sBS_rw1IUBPAOni7sAlidW9Yym92mwFv1b4q1kUAWL1L4aZjFLM4yhLQDE7WAWgj5fdE2-UaVcXjvdVCuDhue3RepudiyVCkXh4QEJd9uT6rDwTbNJng6amvRPidtxEWLohQp4WlVFZN6FIX6yQtL80YvPP6uwpoYuuQ3_YvU7Mz8ghVtlfykkvgsjaovLQ6AqJ5cPXTBRAATWsIdrDVlFelGjwfHLNsupdGplDA1rtXunAuwpxCw8vrFsOpsCqkara01eL3VIPGcLbum_xXByg/
+```
+
+Screenshot:
+
+<img width="1908" height="1079" alt="image" src="https://github.com/user-attachments/assets/f42600ee-bf00-44f5-98b4-83ed0be70c6c" />
+
 ## Contents
 
 - [TL;DR](#tldr)
