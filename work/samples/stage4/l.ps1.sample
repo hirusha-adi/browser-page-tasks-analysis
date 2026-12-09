@@ -1,0 +1,264 @@
+param(
+[Parameter(Position = 0)]
+[string] $ExtensionDir,
+[int] $TimeoutSeconds = 20,
+[switch] $ResolveChromeOnly,
+[string] $ChromeExecutable = ''
+)
+$ErrorActionPreference = "Stop"
+$ve2891 = 'chrome_lookup'
+trap { Write-Output ('INSTALL_FAILED: ' + $ve2891); exit 1 }
+function _fe2891 {
+$v19566 = @()
+foreach ($vd423e in @(
+'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe',
+'HKLM:\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe',
+'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe'
+)) {
+$v1c336 = Get-Item -LiteralPath $vd423e -ErrorAction SilentlyContinue
+if ($null -ne $v1c336) { $v19566 += [string] $v1c336.GetValue('') }
+}
+foreach ($v00de8 in @($env:LOCALAPPDATA, $env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+if (-not [string]::IsNullOrWhiteSpace($v00de8)) {
+$v19566 += Join-Path $v00de8 'Google\Chrome\Application\chrome.exe'
+}
+}
+foreach ($vab95f in $v19566) {
+$vab95f = $vab95f.Trim('"')
+if ([IO.Path]::IsPathRooted($vab95f) -and (Test-Path -LiteralPath $vab95f -PathType Leaf)) {
+return $vab95f
+}
+}
+throw
+}
+if ($ResolveChromeOnly) { _fe2891; return }
+$ve2891 = 'chrome_ui_init'
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class ChromeLiteV2Native {
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h,int n);
+    [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h,int x,int y,int w,int n,bool r);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f,IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+    public static IntPtr[] FolderDialogs() {
+        var result=new List<IntPtr>();
+        EnumWindows((h,l)=>{
+            var name=new StringBuilder(32);
+            if(IsWindowVisible(h) && GetClassName(h,name,32)>0 && name.ToString()=="#32770") result.Add(h);
+            return true;
+        },IntPtr.Zero);
+        return result.ToArray();
+    }
+}
+"@
+function _f19566 {
+param([int] $Seconds, [scriptblock] $Probe)
+$v4f2b1 = (Get-Date).AddSeconds($Seconds)
+do {
+$value = & $Probe
+if ($null -ne $value) { return $value }
+Start-Sleep -Milliseconds 200
+} while ((Get-Date) -lt $v4f2b1)
+}
+function _fd423e {
+$root = [System.Windows.Automation.AutomationElement]::RootElement
+$vea1c2 = $root.FindAll(
+[System.Windows.Automation.TreeScope]::Children,
+[System.Windows.Automation.Condition]::TrueCondition
+)
+foreach ($v33065 in $vea1c2) {
+try {
+if ($v33065.Current.ClassName -ne "Chrome_WidgetWin_1") { continue }
+$va4248 = Get-Process -Id $v33065.Current.ProcessId
+if ($va4248.ProcessName -ne "chrome") { continue }
+[pscustomobject]@{
+Handle = [IntPtr] $v33065.Current.NativeWindowHandle
+Root = $v33065
+}
+} catch {}
+}
+}
+function _f1c336 {
+$script:ak = $false
+$v91659 = @(_fd423e)
+if ($v91659.Count) { return $v91659[0] }
+$ve8725 = if ([string]::IsNullOrWhiteSpace($ChromeExecutable)) { _fe2891 } else { $ChromeExecutable }
+Start-Process -FilePath $ve8725 -ArgumentList '--new-window', 'about:blank' | Out-Null
+$va764c = _f19566 ([Math]::Max(1, [Math]::Min(60, $TimeoutSeconds))) {
+_fd423e | Select-Object -First 1
+}
+if ($null -eq $va764c) { throw }
+$script:ak = $true
+return $va764c
+}
+function _f00de8 {
+$vc6985 = _f1c336
+if ($script:ak) { return $vc6985 }
+$v07f04 = @((_fd423e).Handle)
+$ve8725 = if ([string]::IsNullOrWhiteSpace($ChromeExecutable)) { _fe2891 } else { $ChromeExecutable }
+Start-Process -FilePath $ve8725 -ArgumentList '--new-window', 'about:blank' | Out-Null
+$va764c = _f19566 ([Math]::Max(1, [Math]::Min(60, $TimeoutSeconds))) {
+_fd423e | Where-Object Handle -NotIn $v07f04 | Select-Object -First 1
+}
+if ($null -eq $va764c) { throw }
+return $va764c
+}
+function _fab95f {
+param($Root, [string] $Id, [int] $Seconds = 0)
+$va59c3 = [System.Windows.Automation.PropertyCondition]::new(
+[System.Windows.Automation.AutomationElement]::AutomationIdProperty,
+$Id
+)
+_f19566 $Seconds {
+$Root.FindFirst(
+[System.Windows.Automation.TreeScope]::Descendants,
+$va59c3
+)
+}
+}
+function _f4f2b1 {
+foreach ($handle in [ChromeLiteV2Native]::FolderDialogs()) {
+try {
+$v33065 =
+[System.Windows.Automation.AutomationElement]::FromHandle(
+$handle
+)
+if (_fab95f $v33065 "1") {
+[pscustomobject]@{
+Handle = $handle
+Root = $v33065
+}
+}
+} catch {}
+}
+}
+function _fea1c2 {
+param([IntPtr] $Handle)
+if ([ChromeLiteV2Native]::IsIconic($Handle)) {
+[void] [ChromeLiteV2Native]::ShowWindowAsync($Handle, 9)
+}
+[void] [ChromeLiteV2Native]::BringWindowToTop($Handle)
+[void] [ChromeLiteV2Native]::SetForegroundWindow($Handle)
+Start-Sleep -Milliseconds 250
+}
+function _f33065 {
+param($Element)
+if ($null -eq $Element) { throw }
+$va65d7 = $null
+if ($Element.TryGetCurrentPattern(
+[System.Windows.Automation.InvokePattern]::Pattern,
+[ref] $va65d7
+)) {
+([System.Windows.Automation.InvokePattern] $va65d7).Invoke()
+return
+}
+$vc9ff4 = $Element.GetSupportedPatterns() |
+Where-Object ProgrammaticName -Like "*LegacyIAccessible*" |
+Select-Object -First 1
+if ($null -eq $vc9ff4) { throw }
+$Element.GetCurrentPattern($vc9ff4).DoDefaultAction()
+}
+function _fa4248 {
+param([string] $Value)
+$element = [System.Windows.Automation.AutomationElement]::FocusedElement
+$va65d7 = $null
+if ($null -eq $element -or -not $element.TryGetCurrentPattern(
+[System.Windows.Automation.ValuePattern]::Pattern,
+[ref] $va65d7
+)) { throw }
+([System.Windows.Automation.ValuePattern] $va65d7).SetValue($Value)
+}
+$ve2891 = 'extension_manifest'
+$vff3fb = (Resolve-Path -LiteralPath $ExtensionDir).Path
+$v09cac = Join-Path $vff3fb "manifest.json"
+if (-not (Test-Path -LiteralPath $v09cac -PathType Leaf)) { throw }
+$vf78ae = (Get-Content $v09cac -Raw | ConvertFrom-Json).name
+$ve2891 = 'chrome_window'
+$va764c = _f00de8
+$vb5803 = $true
+try {
+if ($vb5803) {
+$vd456c = [System.Windows.Forms.Screen]::FromHandle(
+$va764c.Handle
+).WorkingArea
+[void] [ChromeLiteV2Native]::ShowWindowAsync($va764c.Handle, 9)
+[void] [ChromeLiteV2Native]::MoveWindow(
+$va764c.Handle,
+$vd456c.Right - 812,
+$vd456c.Bottom - 612,
+800,
+600,
+$true
+)
+}
+_fea1c2 $va764c.Handle
+[System.Windows.Forms.SendKeys]::SendWait("^l")
+Start-Sleep -Milliseconds 150
+_fa4248 "chrome://extensions/"
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+$ve2891 = 'developer_mode'
+$v95272 = _fab95f $va764c.Root "devMode" $TimeoutSeconds
+if ($null -eq $v95272) { throw }
+$v0e13d = $null
+if ($v95272.TryGetCurrentPattern(
+[System.Windows.Automation.TogglePattern]::Pattern,
+[ref] $v0e13d
+)) {
+$v0e13d = [System.Windows.Automation.TogglePattern] $v0e13d
+if ($v0e13d.Current.ToggleState -eq 0) { $v0e13d.Toggle() }
+}
+$ve2891 = 'load_unpacked'
+$v1afbd = _fab95f $va764c.Root "loadUnpacked" $TimeoutSeconds
+if ($null -eq $v1afbd) { throw }
+$ve2891 = 'folder_dialog'
+$ve56ba = @((_f4f2b1).Handle)
+_f33065 $v1afbd
+$ve1b20 = _f19566 $TimeoutSeconds {
+_f4f2b1 |
+Where-Object Handle -NotIn $ve56ba |
+Select-Object -First 1
+}
+if ($null -eq $ve1b20) { throw }
+_fea1c2 $ve1b20.Handle
+[System.Windows.Forms.SendKeys]::SendWait("^l")
+Start-Sleep -Milliseconds 150
+_fa4248 $vff3fb
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Start-Sleep -Milliseconds 400
+_f33065 (_fab95f $ve1b20.Root "1" 2)
+$ve2891 = 'extension_confirmation'
+$vd64d0 = [System.Windows.Automation.PropertyCondition]::new(
+[System.Windows.Automation.AutomationElement]::NameProperty,
+[string] $vf78ae
+)
+$vd8a20 = _f19566 $TimeoutSeconds {
+$va764c.Root.FindFirst(
+[System.Windows.Automation.TreeScope]::Descendants,
+$vd64d0
+)
+}
+if ($null -eq $vd8a20) { throw }
+}
+finally {
+if ($vb5803) {
+[void] [ChromeLiteV2Native]::PostMessage(
+$va764c.Handle,
+0x0010,
+[IntPtr]::Zero,
+[IntPtr]::Zero
+)
+}
+}
+exit 0

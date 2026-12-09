@@ -10,8 +10,10 @@ ads and opens background ad tabs. It persists through a logon scheduled task tha
 - **Nothing was executed.** All stages were downloaded with `curl` and read statically. See [Methodology](#methodology).
 
 > [!WARNING]
-> `samples/samples.7z` contains live malware: the PowerShell stages, the extension, and the
-> deobfuscated extension source. The password is `infected`. Only open it in an isolated analysis environment.
+> This repository contains live malware. `work/samples/` holds the PowerShell stages, the extension and
+> the deobfuscated extension source **unencrypted**. The same files are in `samples/samples.7z`
+> (password `infected`). Don't run anything from either location outside an isolated analysis environment.
+> Some antivirus products may quarantine files from `work/` when the repo is cloned.
 
 ## Contents
 
@@ -446,11 +448,33 @@ What was done, in order:
 ├── samples/
 │   ├── samples.7z                 AES-encrypted (password: infected)
 │   └── CONTENTS.sha256            hashes of every file in the archive
-└── tools/
-    ├── deob.mjs                   javascript-obfuscator string-array deobfuscator
-    ├── tg_deaddrop.py             Telegram dead-drop decoder
-    └── package.json
+├── tools/
+│   ├── deob.mjs                   javascript-obfuscator string-array deobfuscator
+│   ├── tg_deaddrop.py             Telegram dead-drop decoder
+│   └── package.json
+└── work/                          raw analysis working folder, unencrypted
+    ├── samples/                   files exactly as produced during the analysis
+    └── scratch/                   intermediate notes and views
 ```
+
+`work/` is the original working directory, kept as-is for transparency:
+
+- `work/samples/`
+  - `i.ps1.sample`: stage 2.
+  - `b.{abeyance,apricityd,callowok}.ps1.sample`: stage 3 from three mirrors, all identical.
+  - `stage4/`: `l.ps1`, `install-recovery.psm1` and `x.zip` with their response headers, plus `ext/`,
+    the extracted extension.
+  - `deobfuscated/`: output of `tools/deob.mjs`.
+  - `live/`: `bundle.json` from three servers with headers, the bundle code (raw and pretty-printed), and
+    the Telegram channel pages.
+  - `tools/`: the first version of the tools, which loaded Babel from a temporary install.
+  - `config.decoded.json`: the decoded stage-2 config.
+  - `REPORT.md`: the first-draft report, superseded by this README.
+- `work/scratch/`
+  - `bundle.code.collapsed.js`: the bundle code with the Google domain list collapsed, the version read
+    during analysis.
+  - `yara-encoded-tokens.txt`: the encoded string-array prefixes used to build
+    `BrowserPageTasks_Extension_Obfuscated_JS`.
 
 Archive layout (`7z x -pinfected samples/samples.7z`):
 
