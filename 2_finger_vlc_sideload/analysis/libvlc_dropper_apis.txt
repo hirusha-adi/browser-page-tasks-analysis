@@ -1,0 +1,53 @@
+APIs resolved on the stack by the real `libvlc_new` payload
+(fcn.180005610, called from the libvlc_new export at 0x180009f50).
+
+Each API name is built on the stack with a sequence of 4-byte
+`mov dword [rbp+off], 0x????????` instructions (stack-string
+obfuscation), then passed to GetProcAddress on the kernel32 handle
+returned by GetModuleHandleA("kernel32.dll").
+
+Module string:
+  "kernel32.dll"           built via 0x6e72656b ("kern") / 0x32336c65 ("el32") / 0x6c6c642e (".dll")
+
+Resolved APIs (in rough order of appearance in the function):
+  CreateFileA
+  WriteFile
+  CloseHandle
+  DeleteFileA
+  CreateProcessA
+  GetTempPathA
+  VirtualAlloc
+  VirtualProtect
+  VirtualFree
+  CreateThread
+  ResumeThread
+  WaitForSingleObject
+  GetThreadContext
+  SetThreadContext
+  GetModuleHandleExA
+  GetEnvironmentVariableA
+  GetLastError
+  AddVectoredExceptionHandler
+  NtAllocateVirtualMemory
+  CreateDirectoryA
+
+Secondary interesting strings referenced from .rdata:
+  "HKLM"
+  "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\CMMGR32.EXE"
+  "ProfileInstallPath"
+  "%%UnexpectedError%%"
+  "Microsoft\\Windows\\Installer\\MSIXXXX.tmp"
+
+Interpretation:
+  - The CMMGR32.EXE App Paths entry is a well-known Living-off-the-Land
+    LOLBin reference (Connection Manager). The combination of
+    NtAllocateVirtualMemory + Get/SetThreadContext + ResumeThread +
+    CreateProcessA is textbook process-hollowing: spawn a suspended
+    victim process, carve out an RW/RX region in it, overwrite the
+    entry point, and resume.
+  - CMMGR32.EXE is a plausible hollowing target because it is
+    present on every Windows install, signed by Microsoft, and makes
+    network connections natively (so outbound traffic from it blends
+    in).
+  - The MSIXXXX.tmp string suggests the loader may also stage
+    components under the Windows Installer cache directory.
