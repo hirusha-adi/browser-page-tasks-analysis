@@ -18,6 +18,8 @@ process-hollowing-shaped loader that unpacks a payload carried in its `.rsrc` se
 > an isolated analysis environment. Some antivirus products may quarantine files from `work/`
 > when the repo is cloned.
 
+<img width="1515" height="1048" alt="image" src="https://github.com/user-attachments/assets/75b1b763-113d-45e5-a7f4-438a5f180d79" />
+
 Clipboard payload (as pasted into the Windows Run dialog):
 
 ```text
